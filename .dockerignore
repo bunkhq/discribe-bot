@@ -1,0 +1,10 @@
+# Build context: source only. Never send secrets, recordings or the database into an image.
+.git
+target
+data
+probe-out
+probe-out-run.log
+.env
+discribe.toml
+.impeccable
+prototypes

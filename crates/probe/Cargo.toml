@@ -1,0 +1,17 @@
+[package]
+name = "discribe-probe"
+version = "0.1.0"
+description = "DAVE voice-receive probe: follows you into a voice channel and reports how clean the received audio is"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+dotenvy.workspace = true
+hound.workspace = true
+serenity.workspace = true
+songbird.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

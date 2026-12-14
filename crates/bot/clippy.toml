@@ -1,0 +1,12 @@
+# The bot never sends a direct message to anyone (PRODUCT.md §3). Everything it posts goes
+# through src/discord.rs, which only accepts channels inside a server.
+disallowed-methods = [
+    { path = "serenity::model::user::User::direct_message", reason = "the bot never DMs anyone" },
+    { path = "serenity::model::user::User::create_dm_channel", reason = "the bot never DMs anyone" },
+    { path = "serenity::model::id::UserId::direct_message", reason = "the bot never DMs anyone" },
+    { path = "serenity::model::id::UserId::create_dm_channel", reason = "the bot never DMs anyone" },
+    { path = "serenity::http::Http::create_private_channel", reason = "the bot never DMs anyone" },
+    { path = "serenity::http::Http::send_message", reason = "post through discord::send, which refuses DMs" },
+    { path = "serenity::model::id::ChannelId::send_message", reason = "post through discord::send, which refuses DMs" },
+    { path = "serenity::model::id::ChannelId::say", reason = "post through discord::send, which refuses DMs" },
+]

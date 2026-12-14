@@ -1,17 +1,48 @@
 # Discribe Bot
 
-A Discord bot for Discribe. Scope and design are still to be written: see `PRODUCT.md`.
+![Discribe Bot](assets/discord/banner.png)
 
-Discribe itself (the desktop caption overlay) lives in [bunkhq/discribe](https://github.com/bunkhq/discribe).
+A Discord bot that turns voice chat into text. Add it to a call and it posts what each person says in the voice channel's chat, colored by their profile picture.
 
-## Layout
+You run your own copy. Speech is recognized on your computer: audio never goes to anyone else and is never saved.
 
-- `assets/icon.svg`, `assets/icon.png`: project icon
-- `assets/discord/`: art for the Discord Developer Portal
-  - `avatar.png` (1024x1024): the bot's app icon and avatar
-  - `banner.png` (1360x480): the bot's profile banner
-  - matching `.svg` sources; re-render with `resvg -w 1024 -h 1024 avatar.svg avatar.png`
+## Get it running
 
-## Secrets
+**1. Make a Discord bot.** Open the [Discord Developer Portal](https://discord.com/developers/applications), click **New Application** and give it a name. On the **Bot** page, click **Reset Token** and copy the token.
 
-Copy `.env.example` to `.env` and fill it in. `.env` is ignored by git; never commit a bot token.
+**2. Start Discribe.** Download it for your system from [Releases](https://github.com/bunkhq/discribe-bot/releases), unzip it, and run `discribe-bot`. Paste the token when it asks. The first start also downloads the speech model (about 530 MB).
+
+**3. Add it to your server.** Discribe prints an invite link once it's running. Open the link and pick your server. Then join a voice channel and type `/discribe join`.
+
+Discribe only works while it's running, so run it on a computer that stays on. It needs about 1 GB of free memory and 4 or more CPU cores.
+
+### With Docker
+
+```sh
+docker run -d --name discribe --restart unless-stopped \
+  -e DISCORD_BOT_TOKEN=your-token \
+  -v discribe-data:/data \
+  ghcr.io/bunkhq/discribe-bot
+```
+
+Then run `docker logs discribe` to get the invite link. There's also a `compose.yaml` in this repo.
+
+## Using it
+
+| Command | What it does |
+|---|---|
+| `/discribe join` | Start transcribing your voice channel |
+| `/discribe leave` | Stop |
+| `/discribe optout` | Don't transcribe me (in this server, or every server) |
+| `/discribe-admin set` | Change how it works, like how long lines stay or where full transcripts are logged |
+
+Everyone in the call sees that it's on, and anyone can opt out with one button. Admins can't override an opt-out.
+
+## More
+
+- [Hosting guide](docs/hosting.md): settings, keeping it running, updating, other speech models, troubleshooting
+- [Development](docs/development.md): building from source and how the code is laid out
+
+## License
+
+MIT, see [LICENSE](LICENSE). The default speech model, Cohere Transcribe 2 Nano, is Apache 2.0. The Parakeet models are CC BY 4.0.

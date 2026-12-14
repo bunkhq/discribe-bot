@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Discribe Bot transcript formats</title>
+<meta name="claude:search" content="Design review sheet for Discribe Bot, a Discord bot that transcribes voice calls. Four transcript message formats drawn as Discord renders them in dark and light themes, plus session start and end cards, temporary line expiry, a permanent log with text chat, and a live port of the avatar color algorithm you can test with your own picture.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a review sheet. Each format is a Discord pane at real scale with its notes beside it; Both puts dark and light panes side by side. */
+:root {
+  --bg: #f4f6f9;
+  --panel: #ffffff;
+  --fg: #172033;
+  --muted: #566176;
+  --line: #d9dfe8;
+  --accent: #1667c4;
+  --accent-soft: #e3effc;
+  --good: #1a7f4b;
+  --warn: #9a5b00;
+  --bad: #b3261e;
+  --chip: #eef1f5;
+  --font-ui: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-dc: "Noto Sans", "gg sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1319; --panel: #161b23; --fg: #e5e9f0; --muted: #9aa5b6; --line: #273040;
+  --accent: #6cb8ff; --accent-soft: #15273d; --good: #5fd39a; --warn: #f0b45a; --bad: #ff8a80; --chip: #1e2530; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1319; --panel: #161b23; --fg: #e5e9f0; --muted: #9aa5b6; --line: #273040;
+  --accent: #6cb8ff; --accent-soft: #15273d; --good: #5fd39a; --warn: #f0b45a; --bad: #ff8a80; --chip: #1e2530; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--font-ui); }
+::selection { background: var(--accent); color: var(--panel); }
+a { color: var(--accent); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+
+.wrap { max-width: 1280px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header.top { background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; }
+header.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding-block: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
+.brand img { width: 28px; height: 28px; border-radius: 50%; }
+nav.jump { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; flex: 1; min-width: 0; }
+nav.jump a { color: var(--muted); text-decoration: none; }
+nav.jump a:hover { color: var(--fg); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--chip); }
+.seg button { font: 500 13px var(--font-ui); color: var(--muted); background: none; border: 0; padding: 6px 12px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.seg-label { font-size: 13px; color: var(--muted); margin-right: 6px; }
+
+.intro { padding-block: 36px 8px; display: grid; gap: 12px; max-width: 72ch; }
+h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -0.025em; margin: 0; text-wrap: balance; }
+h2 { font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+h3 { font-size: 17px; margin: 0; letter-spacing: -0.01em; }
+.lede { color: var(--muted); margin: 0; font-size: 16px; }
+.synthetic { font-size: 13px; color: var(--muted); }
+
+section.block { padding-block: 48px 8px; display: grid; gap: 20px; scroll-margin-top: 80px; }
+.block-head { display: grid; gap: 6px; max-width: 75ch; }
+.block-head p { margin: 0; color: var(--muted); }
+.tag { display: inline-flex; align-items: center; gap: 6px; font: 600 12px var(--font-ui); padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); width: fit-content; }
+.tag.alt { background: var(--chip); color: var(--muted); }
+
+.proto { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.panes { display: grid; gap: 16px; min-width: 0; }
+body.both .panes { grid-template-columns: 1fr 1fr; }
+body.both .proto { grid-template-columns: minmax(0, 1fr); }
+body.both .notes { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.notes { display: grid; gap: 14px; font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; min-width: 0; }
+.notes h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.notes p, .notes ul { margin: 0; }
+.notes ul { padding-left: 18px; display: grid; gap: 4px; }
+.notes code, .mono { font: 12.5px var(--font-mono); }
+.verdict { font-weight: 600; }
+.verdict.good { color: var(--good); } .verdict.warn { color: var(--warn); } .verdict.bad { color: var(--bad); }
+
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.cap { font-size: 13px; color: var(--muted); margin: 6px 2px 0; }
+
+/* ---------- Discord mock ---------- */
+.dc {
+  --dc-bg: #313338; --dc-embed: #2b2d31; --dc-text: #dbdee1; --dc-head: #f2f3f5; --dc-muted: #949ba4; --dc-line: #3f4147;
+  --dc-link: #00a8fc; --dc-mention-bg: rgba(88,101,242,.3); --dc-mention: #c9cdfb; --dc-code: #2b2d31;
+  --dc-btn2: #4e5058; --dc-btn2-fg: #ffffff; --dc-input: #383a40; --dc-ts: rgba(255,255,255,.06); --dc-border: #3f4147;
+  font: 16px/1.375 var(--font-dc); color: var(--dc-text); background: var(--dc-bg);
+  border-radius: 10px; overflow: hidden; border: 1px solid var(--line); min-width: 0;
+}
+.dc.light {
+  --dc-bg: #ffffff; --dc-embed: #f2f3f5; --dc-text: #313338; --dc-head: #060607; --dc-muted: #5c5e66; --dc-line: #e1e2e4;
+  --dc-link: #006ce7; --dc-mention-bg: rgba(88,101,242,.15); --dc-mention: #505cdc; --dc-code: #f2f3f5;
+  --dc-btn2: #e3e5e8; --dc-btn2-fg: #313338; --dc-input: #ebedef; --dc-ts: rgba(6,6,7,.06); --dc-border: #e1e2e4;
+}
+.dc-top { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--dc-line); min-height: 48px; flex-wrap: wrap; }
+.dc-chan { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--dc-head); font-size: 16px; }
+.dc-chan svg { color: var(--dc-muted); }
+.dc-status { font-size: 13px; color: var(--dc-muted); display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #f23f43; flex: none; }
+.dc-who { margin-left: auto; display: flex; }
+.dc-who img { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--dc-bg); margin-left: -6px; }
+.dc-theme { font: 600 10px var(--font-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--dc-muted); }
+.dc-log { padding: 8px 0 14px; }
+.dc-day { display: flex; align-items: center; gap: 8px; margin: 10px 16px 4px; font-size: 12px; font-weight: 600; color: var(--dc-muted); }
+.dc-day::before, .dc-day::after { content: ""; flex: 1; height: 1px; background: var(--dc-line); }
+.m { position: relative; padding: 2px 16px 2px 72px; }
+.m.first { margin-top: 17px; padding-top: 2px; }
+.m .av { position: absolute; left: 16px; top: 4px; width: 40px; height: 40px; border-radius: 50%; }
+.m .hd { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.m .nm { font-weight: 500; color: var(--dc-head); }
+.app { font: 600 10px/15px var(--font-dc); background: #5865f2; color: #fff; padding: 0 4px; border-radius: 3px; position: relative; top: -2px; display: inline-flex; align-items: center; gap: 2px; }
+.m .ts { font-size: 12px; color: var(--dc-muted); }
+.m .txt { overflow-wrap: anywhere; }
+.m .ed { font-size: 10px; color: var(--dc-muted); margin-left: 4px; }
+.m .sub { font-size: 13px; color: var(--dc-muted); }
+.used { font-size: 14px; color: var(--dc-muted); display: flex; align-items: center; gap: 6px; padding-left: 72px; margin-top: 17px; position: relative; }
+.used::before { content: ""; position: absolute; left: 36px; top: 10px; width: 30px; height: 10px; border-left: 2px solid var(--dc-line); border-top: 2px solid var(--dc-line); border-top-left-radius: 6px; }
+.used img { width: 16px; height: 16px; border-radius: 50%; }
+.used b { color: var(--dc-head); font-weight: 500; }
+.used .cmd { color: var(--dc-link); }
+.mention { background: var(--dc-mention-bg); color: var(--dc-mention); border-radius: 3px; padding: 0 2px; font-weight: 500; }
+.stamp { background: var(--dc-ts); border-radius: 3px; padding: 0 2px; }
+.dlink { color: var(--dc-link); }
+.subtext { font-size: 13px; color: var(--dc-muted); line-height: 1.3; }
+
+.em { max-width: 520px; background: var(--dc-embed); border-left: 4px solid var(--c, #1e1f22); border-radius: 4px; padding: 8px 16px 14px 12px; margin-top: 4px; display: grid; gap: 6px; font-size: 14px; line-height: 1.375; }
+.em .au { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--dc-head); font-size: 14px; margin-top: 4px; }
+.em .au img { width: 24px; height: 24px; border-radius: 50%; }
+.em .ti { font-weight: 600; color: var(--dc-head); font-size: 16px; margin-top: 4px; }
+.em .ds { white-space: pre-line; overflow-wrap: anywhere; }
+.em .ft { font-size: 12px; color: var(--dc-muted); display: flex; align-items: center; gap: 6px; }
+.em .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px 16px; }
+.em .fn { font-weight: 600; color: var(--dc-head); font-size: 14px; }
+.em.tight { padding: 5px 12px 7px 10px; gap: 0; margin-top: 4px; }
+.em.tight b { color: var(--dc-head); font-weight: 600; }
+.em.partial .ds { color: var(--dc-muted); font-style: italic; }
+
+.cv2 { max-width: 560px; background: var(--dc-embed); border: 1px solid var(--dc-border); border-left: 4px solid var(--c, var(--dc-border)); border-radius: 8px; padding: 12px 14px; margin-top: 4px; display: grid; gap: 8px; font-size: 14px; }
+.cv2 .sec { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.cv2 .thumb { width: 72px; height: 72px; border-radius: 8px; }
+.cv2 .nm2 { font-weight: 700; color: var(--dc-head); }
+.cv2 .lines { display: grid; gap: 2px; }
+.cv2 hr { border: 0; border-top: 1px solid var(--dc-line); margin: 2px 0; width: 100%; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.dbtn { font: 500 14px var(--font-dc); border-radius: 8px; padding: 6px 14px; border: 0; background: var(--dc-btn2); color: var(--dc-btn2-fg); display: inline-flex; align-items: center; gap: 6px; }
+.dbtn.pri { background: #5865f2; color: #fff; }
+.dbtn.red { background: #da373c; color: #fff; }
+
+.dc-input { margin: 0 16px 16px; background: var(--dc-input); border-radius: 8px; padding: 11px 16px; color: var(--dc-muted); font-size: 15px; }
+.gone { opacity: .38; text-decoration: line-through; }
+.ghost { border: 1px dashed var(--dc-muted); border-radius: 6px; padding: 6px 10px; color: var(--dc-muted); font-size: 13px; max-width: 520px; margin-top: 4px; }
+.thread-pill { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; background: var(--dc-embed); border-radius: 8px; padding: 8px 12px; font-size: 14px; max-width: 520px; }
+.thread-pill b { color: var(--dc-head); }
+.logline { font-size: 14px; display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 2px 8px; }
+.logline .lt { color: var(--dc-muted); font-size: 12px; padding-top: 2px; }
+.attach { display: flex; align-items: center; gap: 10px; max-width: 420px; background: var(--dc-embed); border: 1px solid var(--dc-border); border-radius: 8px; padding: 12px; margin-top: 6px; font-size: 14px; }
+.attach .fn2 { color: var(--dc-link); }
+.attach .sz { font-size: 12px; color: var(--dc-muted); }
+
+/* ---------- color lab ---------- */
+.cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.person { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; align-items: center; }
+.person img { width: 56px; height: 56px; border-radius: 50%; }
+.person .hex { font: 13px var(--font-mono); }
+.person .why { font-size: 13px; color: var(--muted); }
+.stripes { display: flex; gap: 6px; margin-top: 6px; }
+.stripe { flex: 1; height: 28px; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font: 11px var(--font-dc); }
+.stripe.d { background: #2b2d31; color: #949ba4; box-shadow: inset 4px 0 0 var(--c); }
+.stripe.l { background: #f2f3f5; color: #5c5e66; box-shadow: inset 4px 0 0 var(--c); }
+.drop { background: var(--panel); border: 1.5px dashed var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 10px; }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop label { font-weight: 600; }
+.drop input { font: 14px var(--font-ui); max-width: 100%; }
+#mine { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; align-items: center; }
+
+.tbl { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 720px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+td.num { font: 13px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+
+footer.end { padding-block: 48px; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 1080px) {
+  .proto { grid-template-columns: minmax(0, 1fr); }
+  body.both .panes { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .m { padding-left: 60px; padding-right: 10px; }
+  .m .av { left: 10px; }
+  .used { padding-left: 60px; }
+  .used::before { left: 28px; width: 26px; }
+  .dc-top { padding: 8px 10px; }
+  .dc-input { margin: 0 10px 12px; }
+  nav.jump { order: 3; flex-basis: 100%; }
+  header.top { position: static; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .m.fresh { animation: land .5s cubic-bezier(.16,1,.3,1); }
+  @keyframes land { from { background: color-mix(in srgb, #5865f2 18%, transparent); } to { background: transparent; } }
+}
+[hidden] { display: none !important; }
+body { margin: 0; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><img src="data:image/png;base64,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" alt="">Discribe Bot</div>
+    <nav class="jump" aria-label="Sections">
+      <a href="#formats">Formats</a><a href="#session">Session cards</a><a href="#temporary">Temporary lines</a><a href="#log">Permanent log</a><a href="#colors">Colors</a><a href="#limits">Rate limits</a>
+    </nav>
+    <div><span class="seg-label" id="seg-l">Discord theme</span><span class="seg" role="group" aria-labelledby="seg-l">
+      <button type="button" id="th-dark" data-th="dark">Dark</button><button type="button" id="th-light" data-th="light">Light</button><button type="button" id="th-both" data-th="both">Both</button>
+    </span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>How Discribe Bot writes a call into Discord</h1>
+    <p class="lede">Four formats for the live transcript in a voice channel's chat (A by default, any of them an admin setting), then the messages around them: session start and end, lines that expire, and the permanent log. Every stripe color here is computed in your browser by a line-for-line port of the Discribe app's <span class="mono">dominant()</span>.</p>
+    <p class="synthetic">The people, avatars and call are made up for this sheet.</p>
+  </div>
+
+  <section class="block" id="formats">
+    <div class="block-head"><h2>Live transcript formats</h2><p>The same 60 seconds of a call, drawn four ways. Lines appear when a speaker pauses (voice activity end plus recognition, about 0.5 to 1.5 s later), not word by word: Discord allows roughly 5 sends and 5 edits per 5 seconds per channel.</p></div>
+    <div id="protos"></div>
+  </section>
+
+  <section class="block" id="session">
+    <div class="block-head"><h2>Session cards</h2><p>The bot announces itself before anyone is transcribed, says where the words go, and offers the opt-out on the card. The voice channel status (top of each pane) shows the red dot for as long as the bot listens.</p></div>
+    <div class="duo" id="session-cards"></div>
+  </section>
+
+  <section class="block" id="temporary">
+    <div class="block-head"><h2>Temporary lines</h2><p>Admins pick “after a time”, “after N newer turns”, or both. The countdown is a Discord timestamp, so every viewer's client counts it down with no edits from the bot.</p></div>
+    <div class="duo" id="temp"></div>
+  </section>
+
+  <section class="block" id="log">
+    <div class="block-head"><h2>Permanent log</h2><p>Each session gets a card in the log channel and a thread holding the transcript, with the voice channel's text chat merged in time order. Text chat needs the Message Content intent; without it the log links to the messages instead of quoting them.</p></div>
+    <div class="duo" id="logs"></div>
+  </section>
+
+  <section class="block" id="colors">
+    <div class="block-head"><h2>Avatar colors</h2><p>A 36-bin hue histogram weighted by saturation times value, clamped into a band that reads on a dark caption pill. The bot can't know each viewer's theme, so it sends the app's color unchanged; the app's contrast fitting (<span class="mono">fit_color</span>) only applies to text on a known backdrop.</p></div>
+    <div class="cast" id="cast"></div>
+    <div class="drop" id="drop">
+      <label for="pfp">Try your own picture</label>
+      <input type="file" id="pfp" accept="image/png,image/jpeg,image/webp,image/gif">
+      <div id="mine" hidden></div>
+      <p class="synthetic" style="margin:0">Drawn at 64×64 like the app. Your picture stays in this browser tab.</p>
+    </div>
+  </section>
+
+  <section class="block" id="limits">
+    <div class="block-head"><h2>Rate limits per format</h2><p>A busy call: six people, 18 speaker turns and 36 lines a minute. The bot sends at most one request per channel every 1.5 s and folds everything that changed into it. Read Discord's <span class="mono">X-RateLimit-*</span> headers rather than hardcoding these buckets.</p></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Format</th><th>New messages / min</th><th>Edits / min</th><th>Deletes / min (temporary)</th><th>Under crosstalk</th></tr></thead>
+      <tbody>
+        <tr><td><b>A Turns</b></td><td class="num">≈18</td><td class="num">≈18</td><td class="num">≈18</td><td>Each new speaker is a new message, so overlapping speakers queue; lines can land 2 to 4 s late.</td></tr>
+        <tr><td><b>B Stack</b></td><td class="num">≈2</td><td class="num">≤40, flat</td><td class="num">0 to 2 (expiry is an edit)</td><td>All speakers share one edit per tick. Cheapest.</td></tr>
+        <tr><td><b>C Cards</b></td><td class="num">≈18</td><td class="num">≈18</td><td class="num">≈18</td><td>Same as A, and each card is taller.</td></tr>
+        <tr><td><b>D Live board</b></td><td class="num">0</td><td class="num">≤40, flat</td><td class="num">0</td><td>One edit per tick no matter how many talk.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="cap">Ceilings: about 5 sends and 5 edits per 5 s per channel, and 50 requests per second for the whole bot. At one request per 1.5 s, the global limit binds at about 75 busy calls, far beyond what the CPU can transcribe at once.</p>
+  </section>
+
+  <footer class="end">Discribe Bot design review · prototypes for approval, no bot code yet.</footer>
+</main>
+
+<script>
+(() => {
+const BOT = "data:image/png;base64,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";
+
+/* ---- synthetic cast: 64x64 SVG avatars ---- */
+const svg = s => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">${s}</svg>`);
+const P = {
+  mara: { name: "mara", src: svg(`<rect width="64" height="64" fill="#1b2640"/><circle cx="50" cy="13" r="5" fill="#f7d06b"/><circle cx="32" cy="27" r="12" fill="#2ec4b6"/><path d="M8 64c3-15 13-22 24-22s21 7 24 22z" fill="#2ec4b6"/>`), why: "Teal figure on navy: the navy is too dark to count, the teal wins." },
+  kohl: { name: "Kohl", src: svg(`<rect width="64" height="64" fill="#f08a24"/><circle cx="32" cy="27" r="12" fill="#4a2a17"/><path d="M8 64c3-15 13-22 24-22s21 7 24 22z" fill="#4a2a17"/>`), why: "Orange ground and a brown figure pool into the same hue bins." },
+  juniper: { name: "juniper", src: svg(`<rect width="64" height="64" fill="#ef6aa5"/><circle cx="45" cy="16" r="7" fill="#ffe3f0"/><path d="M0 44 20 30 36 42 52 26 64 36V64H0z" fill="#7a3fb0"/>`), why: "Pink sky beats purple hills on area times vividness." },
+  dev: { name: "Dev", src: svg(`<rect width="64" height="64" fill="#9b9b9b"/><rect y="40" width="64" height="24" fill="#5e5e5e"/>${[4,16,28,40,52].map(x=>`<rect x="${x}" y="14" width="8" height="40" fill="#d2d2d2"/><path d="M${x} 14l4-6 4 6z" fill="#d2d2d2"/>`).join("")}<rect y="24" width="64" height="4" fill="#bdbdbd"/><rect y="42" width="64" height="4" fill="#bdbdbd"/>`), why: "A black and white photo: no colorful bin passes 4%, so the grey fallback applies." },
+  sam: { name: "Sam", src: svg(`<rect width="64" height="64" fill="#5865f2"/><rect x="16" y="20" width="32" height="25" rx="12" fill="#fff"/><circle cx="25" cy="32" r="3.5" fill="#5865f2"/><circle cx="39" cy="32" r="3.5" fill="#5865f2"/>`), why: "A default-style blurple avatar; lightness is clamped up to 0.62." },
+  rook: { name: "rook", src: svg(`<rect width="64" height="64" fill="#3b4252"/><circle cx="32" cy="27" r="12" fill="#e5c07b"/><path d="M8 64c3-15 13-22 24-22s21 7 24 22z" fill="#e5c07b"/>`), why: "Opted out on this server: never transcribed, never logged." },
+};
+
+/* ---- port of captions/app/src/avatar.rs dominant() ---- */
+function rgbToHsv(r, g, b) {
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = d === 0 ? 0 : max === r ? 60 * (((g - b) / d) % 6) : max === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+  if (h < 0) h += 360;
+  return [h, max === 0 ? 0 : d / max, max];
+}
+function hslToRgb(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+  const k = Math.floor(Math.floor(h) / 60);
+  const [r, g, b] = k === 0 ? [c, x, 0] : k === 1 ? [x, c, 0] : k === 2 ? [0, c, x] : k === 3 ? [0, x, c] : k === 4 ? [x, 0, c] : [c, 0, x];
+  const to = v => Math.min(255, Math.max(0, Math.round((v + m) * 255)));
+  return (to(r) << 16) | (to(g) << 8) | to(b);
+}
+function dominant(px) { /* px: straight RGBA bytes (canvas). The app gets premultiplied BGRA and divides by alpha first. */
+  const BINS = 36, weight = new Float64Array(BINS), direct = new Float64Array(BINS), sum = Array.from({ length: BINS }, () => [0, 0, 0]), avg = [0, 0, 0];
+  let n = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    const a = px[i + 3] / 255;
+    if (a < 0.5) continue;
+    const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255;
+    avg[0] += r; avg[1] += g; avg[2] += b; n++;
+    const [h, s, v] = rgbToHsv(r, g, b);
+    if (s < 0.25 || v < 0.2) continue;
+    const bin = Math.floor((h / 360) * BINS) % BINS, w = s * v;
+    weight[bin] += w; weight[(bin + 1) % BINS] += w * 0.3; weight[(bin + BINS - 1) % BINS] += w * 0.3;
+    direct[bin] += w; sum[bin][0] += r * w; sum[bin][1] += g * w; sum[bin][2] += b * w;
+  }
+  let best = 0; for (let i = 1; i < BINS; i++) if (weight[i] >= weight[best]) best = i; /* Rust max_by keeps the last of equal maxima */
+  const colorful = n > 0 && weight[best] > n * 0.04;
+  let r, g, b;
+  if (colorful) { const w = Math.max(direct[best], 1e-6); [r, g, b] = [sum[best][0] / w, sum[best][1] / w, sum[best][2] / w]; }
+  else if (n > 0) { [r, g, b] = [avg[0] / n, avg[1] / n, avg[2] / n]; }
+  else return { rgb: 0xdcdcdc, kind: "empty" };
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  let s = d === 0 ? 0 : d / Math.max(1 - Math.abs(2 * l - 1), 1e-6);
+  const [h] = rgbToHsv(r, g, b);
+  const [s2, l2] = colorful ? [Math.min(Math.max(s, 0.55), 0.95), Math.min(Math.max(l, 0.62), 0.78)] : [Math.min(s, 0.15), Math.min(Math.max(l, 0.75), 0.88)];
+  return { rgb: hslToRgb(h, s2, l2), kind: colorful ? "colorful" : "grey" };
+}
+const hex = n => "#" + n.toString(16).padStart(6, "0");
+function colorOf(src) {
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = c.height = 64;
+      const x = c.getContext("2d", { willReadFrequently: true });
+      x.imageSmoothingQuality = "high";
+      const sc = Math.min(64 / img.naturalWidth, 64 / img.naturalHeight) || 1, w = Math.max(1, Math.round(img.naturalWidth * sc)), h = Math.max(1, Math.round(img.naturalHeight * sc));
+      x.drawImage(img, (64 - w) / 2, (64 - h) / 2, w, h);
+      try { res(dominant(x.getImageData(0, 0, 64, 64).data)); } catch { res({ rgb: 0xdcdcdc, kind: "empty" }); }
+    };
+    img.onerror = () => res({ rgb: 0xdcdcdc, kind: "empty" });
+    img.src = src;
+  });
+}
+
+/* ---- the scripted minute ---- */
+const TURNS = [
+  { who: "mara", t: "9:04 PM", lines: ["okay is everyone hearing me now", "i moved the mic to the back usb port"] },
+  { who: "kohl", t: "9:04 PM", lines: ["yeah way clearer, the buzzing's gone"] },
+  { who: "juniper", t: "9:04 PM", lines: ["wait is the bot typing out everything we say"] },
+  { who: "mara", t: "9:05 PM", lines: ["yep that's discribe", "the colors come from our pfps"] },
+  { who: "dev", t: "9:05 PM", lines: ["mine's grey lol"] },
+  { who: "kohl", t: "9:05 PM", lines: ["because your pfp is a black and white photo of a fence"] },
+  { who: "sam", t: "9:05 PM", lines: ["can it do raid callouts later or is it only for this"] },
+];
+const PARTIAL = { who: "juniper", text: "okay that's actually kind of" };
+const C = {}; /* who -> "#rrggbb" */
+
+/* ---- tiny template helpers ---- */
+const esc = s => s.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+const ICON = {
+  voice: `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a1 1 0 0 0-1.7-.7L6.6 6H4a2 2 0 0 0-2 2v8c0 1.1.9 2 2 2h2.6l3.7 3.7A1 1 0 0 0 12 21V3Zm3.1 5.5a1 1 0 0 1 1.4 0 5 5 0 0 1 0 7 1 1 0 1 1-1.4-1.4 3 3 0 0 0 0-4.2 1 1 0 0 1 0-1.4Zm2.8-2.8a1 1 0 0 1 1.4 0 9 9 0 0 1 0 12.6 1 1 0 0 1-1.4-1.4 7 7 0 0 0 0-9.8 1 1 0 0 1 0-1.4Z"/></svg>`,
+  hash: `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.9 3.1a1 1 0 0 0-1.8-.2L8.4 7H5a1 1 0 0 0 0 2h3l-1 6H4a1 1 0 1 0 0 2h2.7l-.6 3.8a1 1 0 0 0 2 .3l.6-4.1h6l-.6 3.8a1 1 0 0 0 2 .3l.6-4.1H20a1 1 0 1 0 0-2h-3l1-6h3a1 1 0 1 0 0-2h-2.7l.6-3.8a1 1 0 0 0-2-.3L16.3 7h-6l.6-3.9ZM10 9h6l-1 6H9l1-6Z"/></svg>`,
+  thread: `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8a1 1 0 0 0-1.9-.4L9.4 6H6a1 1 0 0 0 0 2h3l-.8 5H5a1 1 0 1 0 0 2h2.9l-.7 3.6a1 1 0 0 0 2 .4l.7-4h4l-.4 2a1 1 0 1 0 2 .4l.4-2.4H18a1 1 0 1 0 0-2h-1.8l.8-5H20a1 1 0 1 0 0-2h-2.6l.6-3.2a1 1 0 0 0-2-.4L15.4 6h-4l.6-3.2ZM11 8h4l-.8 5h-4L11 8Z"/></svg>`,
+  file: `<svg width="28" height="34" viewBox="0 0 28 34" aria-hidden="true"><path d="M3 1h15l9 9v21a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2z" fill="#949cf7"/><path d="M18 1v7a2 2 0 0 0 2 2h7" fill="#c9cdfb"/><path d="M7 17h14M7 21h14M7 25h9" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`,
+  ext: `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15 3a1 1 0 1 0 0 2h2.6l-6.3 6.3a1 1 0 1 0 1.4 1.4L19 6.4V9a1 1 0 1 0 2 0V4a1 1 0 0 0-1-1h-5ZM5 5a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 1 0-2 0v5H5V7h5a1 1 0 1 0 0-2H5Z"/></svg>`,
+};
+const pane = (theme, inner, opts = {}) => `
+  <div class="dc ${theme}" role="figure" aria-label="${esc(opts.label || "Discord mock")} (${theme} theme)">
+    <div class="dc-top">
+      <span class="dc-chan">${opts.chan === "log" ? ICON.hash + "vc-logs" : ICON.voice + "General"}</span>
+      ${opts.chan === "log" ? `<span class="dc-status">Log channel</span>` : `<span class="dc-status"><span class="dot"></span>Transcribing · /discribe optout to skip</span>`}
+      <span class="dc-who">${opts.chan === "log" ? "" : ["mara", "kohl", "juniper", "dev", "sam", "rook"].map(w => `<img src="${P[w].src}" alt="">`).join("") + `<img src="${BOT}" alt="">`}</span>
+    </div>
+    <div class="dc-log">${opts.day === false ? "" : `<div class="dc-day">December 14, 2026</div>`}${inner}</div>
+    ${opts.input === false ? "" : `<div class="dc-input">Message ${opts.chan === "log" ? "#vc-logs" : "#General"}</div>`}
+  </div>`;
+const msg = ({ who = "bot", t = "9:04 PM", first = true, body = "", ed = false, cls = "" }) => {
+  const isBot = who === "bot";
+  const av = isBot ? BOT : P[who].src, nm = isBot ? "Discribe" : P[who].name;
+  return `<div class="m ${first ? "first" : ""} ${cls}">${first ? `<img class="av" src="${av}" alt=""><div class="hd"><span class="nm">${nm}</span>${isBot ? `<span class="app">APP</span>` : ""}<span class="ts">Today at ${t}</span></div>` : ""}${body}${ed ? `<span class="ed">(edited)</span>` : ""}</div>`;
+};
+const used = (who, cmd) => `<div class="used"><img src="${P[who].src}" alt=""><b>${P[who].name}</b> used <span class="cmd">${cmd}</span></div>`;
+const turnEmbed = (tn, extra = "") => `<div class="em" style="--c:${C[tn.who]}"><div class="au"><img src="${P[tn.who].src}" alt="">${P[tn.who].name}</div><div class="ds">${tn.lines.map(esc).join("\n")}</div>${extra}</div>`;
+const tightEmbed = (tn, cls = "") => `<div class="em tight ${cls}" style="--c:${C[tn.who]}"><div class="ds"><b>${P[tn.who].name}</b>  ${tn.lines.map(esc).join(" · ")}</div></div>`;
+const card = (tn, extra = "") => `<div class="cv2" style="--c:${C[tn.who]}"><div class="sec"><div class="lines"><div><span class="nm2">${P[tn.who].name}</span> <span class="subtext">· ${tn.t.replace(" PM", "")}</span></div>${tn.lines.map(l => `<div>${esc(l)}</div>`).join("")}${extra}</div><img class="thumb" src="${P[tn.who].src}" alt=""></div></div>`;
+
+/* ---- formats ---- */
+const FORMATS = [
+  { id: "a", name: "A · Turns", tag: "Default",
+    render: () => TURNS.map((tn, i) => msg({ t: tn.t, first: i === 0, body: turnEmbed(tn) })).join(""),
+    notes: `<div><h4>Shape</h4><p>One message per speaker turn, one embed: avatar and name in the embed author, lines in the description, stripe from the avatar. A speaker's next line is appended to their open turn by an edit, until someone else talks, 90 s pass, or the embed nears 4,000 characters.</p></div>
+      <div><h4>Good</h4><ul><li>Reads like chat. Avatar and color both identify the speaker.</li><li>Each turn can expire, be deleted or be linked on its own.</li></ul></div>
+      <div><h4>Weak</h4><ul><li>Crosstalk means one new message per speaker, so lines queue behind the send limit.</li></ul></div>
+      <p class="verdict good">Default. Admins can switch to B, C or D per server or per channel.</p>` },
+  { id: "b", name: "B · Stack", tag: "Densest",
+    render: () => msg({ t: "9:04 PM", body: TURNS.map(tn => tightEmbed(tn)).join("") }),
+    notes: `<div><h4>Shape</h4><p>Up to 10 compact embeds per message, one per turn, name in bold, no avatar. The message is edited as turns arrive and a new one starts when it holds 10 turns or 6,000 characters.</p></div>
+      <div><h4>Good</h4><ul><li>A busy minute fits on one screen.</li><li>One edit per tick covers every speaker, so crosstalk costs nothing extra.</li></ul></div>
+      <div><h4>Weak</h4><ul><li>No avatars; color carries identity alone, and grey avatars barely show on light theme.</li><li>Expiry works in blocks of 10 or by editing turns out.</li></ul></div>
+      <p class="verdict warn">Admin option, for busy servers.</p>` },
+  { id: "c", name: "C · Cards", tag: "Components V2",
+    render: () => TURNS.slice(0, 5).map((tn, i) => msg({ t: tn.t, first: i === 0, body: card(tn) })).join(""),
+    notes: `<div><h4>Shape</h4><p>A Components V2 container per turn with the avatar as the accent color and as a section thumbnail. Text supports full markdown, timestamps and buttons.</p></div>
+      <div><h4>Good</h4><ul><li>Room for per-turn buttons (report a mistranscription, jump to log).</li></ul></div>
+      <div><h4>Weak</h4><ul><li>Thumbnails are square and large, so cards are tall: 5 turns here take the space of 7 in A.</li><li>A V2 message can't also carry content or embeds; some third-party clients and older mobile builds render it poorly.</li></ul></div>
+      <p class="verdict warn">Admin option. The session cards use V2 whatever format is picked.</p>` },
+  { id: "d", name: "D · Live board", tag: "Zero clutter",
+    render: () => msg({ t: "9:04 PM", body: `<div class="txt">🔴 <b>Live</b> · <span class="subtext">last 6 turns · full transcript in </span><span class="mention">#vc-logs</span><span class="ed">(edited)</span></div>${TURNS.slice(1).map(tn => tightEmbed(tn)).join("")}<div class="em tight partial" style="--c:${C[PARTIAL.who]}"><div class="ds"><b>${P[PARTIAL.who].name}</b>  ${PARTIAL.text}…</div></div>` }),
+    notes: `<div><h4>Shape</h4><p>One message per session, edited at most every 1.5 s. It shows the last N turns plus the sentence in progress, in italics; older turns fall off the top.</p></div>
+      <div><h4>Good</h4><ul><li>The channel never fills up, and nothing has to be deleted.</li><li>The only format where partial words are affordable.</li></ul></div>
+      <div><h4>Weak</h4><ul><li>No scrollback in the channel; it needs the log or nothing is kept.</li><li>The text moves while people read it.</li></ul></div>
+      <p class="verdict warn">Admin option, best with temporary lines or a log.</p>` },
+];
+
+/* ---- other sections ---- */
+const startCard = () => `<div class="cv2" style="--c:#f23f43"><div class="lines"><div class="nm2" style="font-size:16px">🔴 Transcribing General</div>
+  <div>Started by <span class="mention">@mara</span>. Speech in this call is turned into text here.</div>
+  <div class="subtext">Lines here vanish after 10 minutes · Saved to <span class="mention">#vc-logs</span> · 1 person here isn't transcribed</div></div>
+  <hr><div class="btns"><span class="dbtn">Don't transcribe me</span><span class="dbtn red">Stop</span><span class="dbtn">How it works ${ICON.ext}</span></div></div>`;
+const endCard = () => `<div class="em" style="--c:#4e5058"><div class="ti">Session ended</div>
+  <div class="ds">Everyone left General, so Discribe left too.</div>
+  <div class="fields"><div><div class="fn">Length</div>47 min</div><div><div class="fn">Speakers</div>mara, Kohl, juniper, Dev, Sam</div><div><div class="fn">Lines</div>212</div></div>
+  <div class="ds">Transcript: <span class="dlink">#vc-logs › General · Dec 14, 9:04 PM</span></div></div>`;
+const busyCard = () => `<div class="em" style="--c:#f0b232"><div class="ti">Discribe is busy</div><div class="ds">4 calls are being transcribed right now, the most this bot can keep up with. You're 2nd in line, and transcription starts here on its own when a slot frees up.</div></div>`;
+const joinNote = () => `<div class="txt subtext">🔴 <span class="mention">@rook</span> this call is transcribed into text. Use <span class="dlink">/discribe optout</span> to be left out.</div>`;
+
+function renderAll() {
+  const th = document.body.dataset.dc;
+  const themes = th === "both" ? ["dark", "light"] : [th];
+  const panes = (inner, o) => themes.map(t => pane(t, inner, o)).join("");
+
+  document.getElementById("protos").innerHTML = FORMATS.map(f => `
+    <div style="display:grid;gap:12px;margin-top:28px" id="fmt-${f.id}">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><h3 style="font-size:20px">${f.name}</h3><span class="tag ${f.id === "a" ? "" : "alt"}">${f.tag}</span></div>
+      <div class="proto"><div class="panes">${panes(f.render(), { label: f.name })}</div><div class="notes">${f.notes}</div></div>
+    </div>`).join("");
+
+  document.getElementById("session-cards").innerHTML = `
+    <div><div class="panes">${panes(used("mara", "/discribe join") + msg({ body: startCard() }) + msg({ who: "bot", t: "9:06 PM", body: joinNote() }), { label: "Session start" })}</div>
+      <p class="cap">Start card (Components V2, so it can carry buttons), and the one-time notice when someone joins mid-call. The notice doesn't ping: it is sent with mentions disabled.</p></div>
+    <div><div class="panes">${panes(msg({ t: "9:51 PM", body: endCard() }) + used("juniper", "/discribe join") + msg({ t: "10:02 PM", body: busyCard() }), { label: "Session end and busy" })}</div>
+      <p class="cap">End card when the last person leaves, and the busy card when every transcription slot is taken.</p></div>`;
+
+  const exp = (tn, mins) => turnEmbed(tn, `<div class="subtext">vanishes <span class="stamp">${mins}</span></div>`);
+  document.getElementById("temp").innerHTML = `
+    <div><div class="panes">${panes(
+      msg({ t: TURNS[0].t, body: exp(TURNS[0], "in 1 minute") }) + msg({ first: false, body: exp(TURNS[1], "in 1 minute") }) + msg({ first: false, body: exp(TURNS[2], "in 2 minutes") }) + msg({ first: false, body: exp(TURNS[3], "in 3 minutes") }),
+      { label: "Temporary lines before expiry" })}</div>
+      <p class="cap">9:13 PM. Each turn says when it goes, as a <span class="mono">&lt;t:…:R&gt;</span> timestamp the client counts down.</p></div>
+    <div><div class="panes">${panes(
+      `<div class="m first"><div class="ghost">2 turns expired · kept in <span class="mention">#vc-logs</span></div></div>` + msg({ t: TURNS[2].t, body: exp(TURNS[2], "in 1 minute") }) + msg({ first: false, body: exp(TURNS[3], "in 2 minutes") }),
+      { label: "Temporary lines after expiry" })}</div>
+      <p class="cap">9:14 PM. Expired turns are deleted outright, so for everyone they are simply gone. The dashed outline only marks where they were on this sheet; Discord shows nothing there.</p></div>`;
+
+  const L = (t, icon, who, text) => `<div class="logline"><span class="lt">${t}</span><span>${icon} <b style="color:var(--dc-head)">${P[who].name}</b> ${text}</span></div>`;
+  document.getElementById("logs").innerHTML = `
+    <div><div class="panes">${panes(
+      msg({ t: "9:04 PM", body: `<div class="em" style="--c:#4e5058"><div class="ti">General · Dec 14, 9:04 PM</div><div class="ds">mara, Kohl, juniper, Dev, Sam · 47 min · 212 lines · 9 chat messages</div></div><div class="thread-pill">${ICON.thread}<b>General · Dec 14, 9:04 PM</b><span class="subtext">221 messages</span></div>` }) ,
+      { label: "Log channel", chan: "log" })}</div>
+      <p class="cap">The log channel holds one card per session; the thread keeps the channel scannable. Admins can switch to writing straight into the channel instead.</p></div>
+    <div><div class="panes">${panes(
+      msg({ t: "9:05 PM", body: `<div style="display:grid;gap:3px;margin-top:2px">
+        ${L('<span class="stamp">9:04:12 PM</span>', "🎙", "mara", "okay is everyone hearing me now")}
+        ${L('<span class="stamp">9:04:15 PM</span>', "🎙", "mara", "i moved the mic to the back usb port")}
+        ${L('<span class="stamp">9:04:21 PM</span>', "🎙", "kohl", "yeah way clearer, the buzzing's gone")}
+        ${L('<span class="stamp">9:04:26 PM</span>', "💬", "kohl", "<span class='dlink'>brb grabbing water</span>")}
+        ${L('<span class="stamp">9:04:30 PM</span>', "🎙", "juniper", "wait is the bot typing out everything we say")}
+        ${L('<span class="stamp">9:04:41 PM</span>', "💬", "sam", "raid comp: <span class='dlink'>docs.google.com/spreadsheets/…</span>")}
+        ${L('<span class="stamp">9:04:44 PM</span>', "🎙", "mara", "yep that's discribe")}</div>` }) +
+      msg({ t: "9:51 PM", body: `<div class="txt">Session ended. Full transcript:</div><div class="attach">${ICON.file}<div><div class="fn2">general-2026-12-14-2104.md</div><div class="sz">18.4 KB</div></div></div>` }),
+      { label: "Inside the session thread", chan: "log" })}</div>
+      <p class="cap">Inside the thread: plain text, one line per utterance, batched every 10 s. 🎙 is speech, 💬 is chat, and each 💬 line links to the original message. Timestamps are Discord timestamps, so each reader sees their own time zone. A Markdown file is attached at the end.</p></div>`;
+}
+
+/* ---- color lab ---- */
+function renderCast() {
+  document.getElementById("cast").innerHTML = Object.entries(P).map(([k, p]) => `
+    <div class="person"><img src="${p.src}" alt="${p.name}'s avatar">
+      <div style="min-width:0"><div><b>${p.name}</b> <span class="hex">${C[k]}</span> <span class="synthetic">${C["_" + k]}</span></div>
+      <div class="why">${p.why}</div>
+      <div class="stripes" style="--c:${C[k]}"><span class="stripe d">dark</span><span class="stripe l">light</span></div></div></div>`).join("");
+}
+async function tryMine(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  const url = URL.createObjectURL(file);
+  const r = await colorOf(url);
+  const box = document.getElementById("mine");
+  box.hidden = false;
+  box.innerHTML = `<img src="${url}" alt="Your picture" style="width:56px;height:56px;border-radius:50%;object-fit:cover">
+    <div style="min-width:0"><div><b>Your color</b> <span class="hex mono">${hex(r.rgb)}</span> <span class="synthetic">${r.kind}</span></div>
+    <div class="stripes" style="--c:${hex(r.rgb)}"><span class="stripe d">dark</span><span class="stripe l">light</span></div></div>`;
+}
+
+/* ---- theme switch ---- */
+function setTheme(v) {
+  document.body.dataset.dc = v;
+  document.body.classList.toggle("both", v === "both");
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.th === v)));
+  try { localStorage.setItem("dc-theme", v); } catch {}
+  renderAll();
+}
+
+async function start() {
+  for (const [k, p] of Object.entries(P)) { const r = await colorOf(p.src); C[k] = hex(r.rgb); C["_" + k] = r.kind; }
+  let saved = null; try { saved = localStorage.getItem("dc-theme"); } catch {}
+  const sys = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => setTheme(b.dataset.th)));
+  setTheme(["dark", "light", "both"].includes(saved) ? saved : sys);
+  renderCast();
+  const inp = document.getElementById("pfp"), drop = document.getElementById("drop");
+  inp.addEventListener("change", () => tryMine(inp.files[0]));
+  drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); tryMine(e.dataTransfer.files[0]); });
+}
+document.body.dataset.dc = "dark";
+start();
+})();
+</script>
+</body>
+</html>

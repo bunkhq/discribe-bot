@@ -1,0 +1,12 @@
+[package]
+name = "discribe-asr-check"
+version = "0.1.0"
+description = "Runs Parakeet over probe WAVs and prints word statistics (never the words) to judge whether received audio is clean speech"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+hound.workspace = true
+transcribe-cpp.workspace = true

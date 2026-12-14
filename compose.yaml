@@ -1,0 +1,10 @@
+# Put DISCORD_BOT_TOKEN=your-token in a .env file next to this one, then: docker compose up -d
+services:
+  discribe:
+    image: ghcr.io/bunkhq/discribe-bot:latest
+    # to build from this folder instead, swap the line above for: build: .
+    restart: unless-stopped
+    environment:
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:?put DISCORD_BOT_TOKEN in .env}
+    volumes:
+      - ./data:/data

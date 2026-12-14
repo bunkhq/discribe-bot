@@ -12,3 +12,10 @@ dist/
 # OS
 .DS_Store
 Thumbs.db
+# Probe output (WAVs of real voices)
+/probe-out/
+/probe-out-run.log
+# Bot data: SQLite database and downloaded models
+/data/
+# Host config holds the token
+/discribe.toml
