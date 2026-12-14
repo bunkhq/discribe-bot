@@ -12,6 +12,11 @@ COPY . .
 RUN cargo build --release --locked -p discribe-bot
 
 FROM debian:bookworm-slim
+# Shown on the GitHub package page, which links back to the repo through `source`.
+LABEL org.opencontainers.image.title="Discribe Bot" \
+      org.opencontainers.image.description="Live captions for Discord voice calls, transcribed on your own computer and posted in the voice channel's chat." \
+      org.opencontainers.image.source="https://github.com/bunkhq/discribe-bot" \
+      org.opencontainers.image.licenses="MIT"
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=build /src/target/release/discribe-bot /usr/local/bin/discribe-bot
 ENV DISCRIBE_DATA=/data DISCRIBE_CONFIG=/data/discribe.toml
