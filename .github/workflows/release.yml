@@ -1,15 +1,26 @@
 # Push a tag like v0.1.0 to build downloads for Windows, Linux and macOS, publish them as a
 # GitHub release, and push the Docker image to ghcr.io/<owner>/discribe-bot.
+#
+# The release goes out with whatever built: a missing download (GitHub's Mac machines are
+# sometimes unavailable) doesn't hold up the others. To add or rebuild downloads for an existing
+# release, use "Run workflow" here with its tag.
 name: Release
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and upload downloads for, like v0.1.0
+        required: true
 
 permissions:
   contents: write
   packages: write
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   binaries:
@@ -21,8 +32,11 @@ jobs:
           - { os: ubuntu-22.04, name: linux-x64, exe: discribe-bot }
           - { os: macos-latest, name: macos-arm64, exe: discribe-bot }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --locked -p discribe-bot
@@ -40,18 +54,29 @@ jobs:
 
   release:
     needs: binaries
-    if: startsWith(github.ref, 'refs/tags/')
+    # run even when one platform failed or never got a machine, as long as something built
+    if: always() && needs.binaries.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: discribe-bot-*
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" discribe-bot-* --repo "$GITHUB_REPOSITORY" --generate-notes
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=(discribe-bot-*.zip discribe-bot-*.tar.gz)
+          if [ ${#files[@]} -eq 0 ]; then echo "nothing built"; exit 1; fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --generate-notes
+          fi
 
   docker:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
