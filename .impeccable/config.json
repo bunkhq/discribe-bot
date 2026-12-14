@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "prototypes/embeds.html"
+        ],
+        "createdAt": "2026-12-14T14:43:02.914Z",
+        "reason": "agent decided: the brief asks for a mock of Discord, whose embeds and V2 containers draw a 4px colored stripe on one side; the stripe is the subject of the review"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "prototypes/embeds.html"
+        ],
+        "createdAt": "2026-12-14T14:43:03.067Z",
+        "reason": "agent decided: false positive on the .tbl wrapper; its th/td cells have 10px 14px padding, so no text touches the border"
+      }
+    ]
+  }
+}

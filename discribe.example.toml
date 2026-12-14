@@ -1,0 +1,31 @@
+# Optional settings for the machine Discribe runs on. Copy what you need into discribe.toml,
+# next to the program (Discribe creates that file on its first start, with your token in it).
+# Environment variables override these: DISCORD_BOT_TOKEN, DISCORD_DEV_GUILD_ID, DISCRIBE_MODEL,
+# DISCRIBE_BACKEND, DISCRIBE_THREADS, DISCRIBE_DATA.
+
+# Developer Portal > your application > Bot > Reset Token. Never share or commit it.
+# token = ""
+
+# Optional: register the slash commands in one server only (they appear instantly there).
+# Leave it out to register them everywhere the bot is (takes up to an hour the first time).
+# dev_guild = 123456789012345678
+
+# Speech model: a catalog key, or a path to a GGUF file transcribe.cpp can load.
+#   cohere-nano            Cohere Transcribe 2 Nano, Q8 (default, 528 MB); pinned to English
+#   parakeet               Parakeet Unified 0.6B (731 MB)
+#   parakeet-tdt-0.6b-v2   the previous Parakeet (730 MB)
+#   parakeet-tdt_ctc-110m  tiny and fast, more mistakes (135 MB); for small VPS plans
+# Catalog models download into data_dir/models on first start.
+model = "cohere-nano"
+
+# "auto" uses a GPU when there is one (Vulkan/CUDA/Metal builds), "cpu" never does.
+backend = "auto"
+
+# CPU threads for speech recognition. Default: half the machine's cores.
+# threads = 4
+
+# Calls transcribed at once. Raise it only after checking the machine keeps up.
+max_sessions = 2
+
+# Where the database and models live.
+data_dir = "data"

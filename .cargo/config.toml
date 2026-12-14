@@ -1,0 +1,3 @@
+[env]
+# Build libopus from the source bundled with libopus_sys (needs CMake) instead of looking for a system copy.
+LIBOPUS_BUNDLED = "1"

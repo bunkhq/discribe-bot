@@ -1,0 +1,34 @@
+[package]
+name = "discribe-bot"
+version = "0.1.0"
+description = "Joins a Discord voice channel, transcribes each speaker, and posts the lines in the channel's chat, colored from their avatar"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "discribe-bot"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+discribe-color = { path = "../color" }
+dotenvy.workspace = true
+image.workspace = true
+reqwest.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serenity.workspace = true
+songbird.workspace = true
+tokio.workspace = true
+toml.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+transcribe-cpp.workspace = true
+ureq.workspace = true
+
+# Apple GPUs through Metal. Windows and Linux builds run on the CPU, which keeps them free of a
+# Vulkan SDK at build time and a GPU driver at run time (Cohere nano is ~10x realtime on 8 cores).
+[target.'cfg(target_os = "macos")'.dependencies]
+transcribe-cpp = { workspace = true, features = ["metal"] }
