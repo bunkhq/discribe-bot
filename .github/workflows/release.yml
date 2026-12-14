@@ -19,7 +19,7 @@ jobs:
         include:
           - { os: windows-latest, name: windows-x64, exe: discribe-bot.exe }
           - { os: ubuntu-22.04, name: linux-x64, exe: discribe-bot }
-          - { os: macos-14, name: macos-arm64, exe: discribe-bot }
+          - { os: macos-latest, name: macos-arm64, exe: discribe-bot }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
