@@ -1,0 +1,14 @@
+# Secrets
+.env
+.env.*
+!.env.example
+# Rust
+/target/
+# Node
+node_modules/
+dist/
+# Local review captures
+/.impeccable/review/
+# OS
+.DS_Store
+Thumbs.db
